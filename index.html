@@ -1,0 +1,717 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Mon Bus">
+<meta name="format-detection" content="telephone=no">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#FFDDA6">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-180.png">
+<link rel="manifest" href="manifest.json">
+<link rel="preload" href="polices/bagel-fat-one-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="themes.css">
+<title>Mon Bus</title>
+<style>
+* { box-sizing: border-box; -webkit-font-smoothing: antialiased; -webkit-tap-highlight-color: transparent }
+html { background: #FFDDA6; -webkit-text-size-adjust: 100%; overscroll-behavior: none }
+body { margin: 0; --gros: "Bagel Fat One", Nunito, ui-rounded, sans-serif; --rond: Nunito, ui-rounded, system-ui, sans-serif; font: 700 20px/1.25 Nunito, system-ui, sans-serif; color: var(--encre) }
+h1, h2, h3, p, ol { margin: 0; padding: 0; list-style: none }
+button, select, input { font: inherit; color: inherit; border: 0; background: none; padding: 0; margin: 0; -webkit-appearance: none; appearance: none; touch-action: manipulation }
+button { cursor: pointer }
+button:active { transform: scale(.96) }
+a { color: inherit; text-decoration: none }
+:focus-visible { outline: 3px solid currentColor; outline-offset: 2px }
+[hidden] { display: none !important }
+.i { width: 26px; height: 26px; flex: none; fill: none; stroke: currentColor; stroke-width: 2.8; stroke-linecap: round; stroke-linejoin: round }
+.heure, .habituelle, .arret-heure, .consigne, .planb, .etape, .passage { font-variant-numeric: tabular-nums }
+
+/* ---------- Trajet ----------
+   --t va de 0 (plein écran) à 1 (onglet Safari, où ses barres prennent 110 points) : tout se resserre pour tenir sans défiler */
+.ecran { position: relative; width: 440px; height: max(var(--h,956px) - var(--haut,0px), 100lvh / var(--z,1) + var(--haut,0px) * 2); zoom: var(--z,1); margin: 0 auto; overflow: hidden; background: color-mix(in oklab, var(--vague) 88%, var(--sol)) }
+.scene { position: absolute; inset: calc(var(--haut,0px) * -1) 0 0; height: var(--h,956px); --monte: calc(-98px * var(--t,0)) }
+.paysage { position: absolute; left: 0; top: var(--monte) }
+.entete { position: absolute; left: 20px; right: 20px; top: calc(58px - 4px * var(--t,0)); display: flex; justify-content: space-between; gap: 12px }
+.pilule { position: relative; min-width: 0; height: 48px; padding: 0 18px; border-radius: 99px; background: var(--carte); display: flex; align-items: center; gap: 10px; font-weight: 900 }
+.pilule .i { width: 14px; height: 20px; stroke-width: 3 }
+.pilule select { position: absolute; inset: 0; width: 100%; opacity: 0; font-size: 20px }
+.pilule:has(select:focus-visible) { outline: 3px solid currentColor; outline-offset: 2px }
+.rond { flex: none; width: 48px; height: 48px; border-radius: 50%; background: var(--carte); display: grid; place-items: center }
+.rond:disabled .i { animation: tourne 1s linear infinite }
+@keyframes tourne { to { transform: rotate(360deg) } }
+.haut { position: absolute; left: 22px; right: 20px; top: calc(118px - 13px * var(--t,0)) }
+.une { display: block; white-space: nowrap; overflow: hidden }
+.titre { font-size: 25px; font-weight: 900; line-height: 30px }
+.compte, .mot { height: calc(164px - 76px * var(--t,0)); line-height: calc(164px - 76px * var(--t,0)); color: var(--etat); font-family: var(--gros); font-weight: 900; font-synthesis: none; white-space: nowrap; -webkit-text-stroke: 14px var(--contour); paint-order: stroke fill; stroke-linejoin: round }
+.compte { display: flex; align-items: baseline; gap: 10px; transform: translateY(calc(-10px + 7px * var(--t,0))) }
+.minutes { font-size: calc(196px - 86px * var(--t,0)); letter-spacing: -.01em }
+.min { font-size: calc(50px - 8px * var(--t,0)) }
+.mot { font-size: calc(132px - 40px * var(--t,0)); margin: 0 -8px; padding: 0 8px }
+.mot-long { font-size: calc(84px - 14px * var(--t,0)) }
+.depart { display: flex; align-items: center; gap: 10px; height: 40px; white-space: nowrap; min-width: 0 }
+.habituelle { font-size: 22px; font-weight: 800 }
+.heure { font-size: 32px; font-weight: 900; line-height: 1 }
+.etiquette { background: var(--etat); color: var(--etx); border: 2.5px solid var(--etat); border-radius: 99px; padding: 2px 12px 3px; font-weight: 800 }
+.etiquette.prevu { background: var(--carte); color: var(--encre); border-style: dashed; border-color: var(--encre) }
+.direction { height: 26px; line-height: 26px; font-weight: 800 }
+.ondes { width: 30px }
+.ondes path { animation: pouls 1.8s ease-in-out infinite }
+.ondes .loin { animation-delay: .35s }
+@keyframes pouls { 50% { opacity: .25 } }
+.ligne { display: inline-grid; place-items: center; min-width: 34px; height: 30px; padding: 0 7px; border-radius: 10px; font: 900 20px/1 var(--rond); vertical-align: middle; flex: none }
+.ligne.grande { min-width: 44px; height: 38px; font-size: 25px; border-radius: 12px }
+:is(.t-soir, .t-fluo) .ligne { box-shadow: 0 0 0 1.5px rgba(255,255,255,.6) }
+.bus { position: relative; width: 440px; height: 104px }
+.bus svg { display: block; overflow: visible }
+.scene .bus { position: absolute; left: 0; top: calc(512px + var(--monte)) }
+.colle { position: absolute; left: 172px; top: 25px; width: 58px; height: 58px; transform: rotate(-9deg) }
+.bulle { position: absolute; left: 22px; bottom: calc(100% - 478px - var(--monte)); width: 258px; padding: 9px 16px 10px; border-radius: 22px 22px 6px 22px; background: #fff; color: #1D2B3A; font-weight: 800; line-height: 24px; box-shadow: 0 4px 0 rgba(15,30,45,.22) }
+.bulle button { display: block; width: 100%; height: 44px; margin-top: 7px; border-radius: 99px; background: #12666B; color: #fff; font-weight: 900 }
+.barbot { position: absolute; left: 286px; top: calc(418px + var(--monte)); width: 114px; height: 114px }
+.barbot:active { transform: none }
+.infos { position: absolute; left: 24px; right: 24px; top: calc(624px + var(--monte)); color: var(--clair) }
+.trait { position: relative; height: 22px; margin: 0 11px 2px; color: var(--accent) }
+.trait i { position: absolute; left: 0; right: 0; top: 8px; height: 6px; border-radius: 3px; background: currentColor }
+.trait b { position: absolute; top: 0; width: 22px; height: 22px; margin-left: -11px; border-radius: 50%; border: 5px solid; background: var(--sol) }
+.trait b.petit { top: 4px; width: 14px; height: 14px; margin-left: -7px; border-width: 3px }
+.trait b.fait { background: currentColor }
+.trait span { position: absolute; top: -8px; width: 38px; height: 38px; margin-left: -19px; border-radius: 50%; display: grid; place-items: center; background: var(--clair); color: var(--sol); transition: left 1s linear }
+:is(.t-soir, .t-fluo) .trait span { color: #17102F }
+.trait .i { width: 24px; height: 24px }
+.arrets { display: flex; gap: 8px }
+.arret { flex: 1; min-width: 0; text-align: center }
+.arrets-3 .arret { flex: 1 1 auto }
+.arret:first-child { text-align: left }
+.arret:last-child { text-align: right }
+.arret-heure { font-size: 28px; font-weight: 900; line-height: 33px }
+.consigne { margin-top: 6px; line-height: 24px }
+.infos > .consigne:first-child { margin-top: 26px }
+.sac { display: flex; gap: 8px; margin: 3px -4px 0 }
+.sac button { flex: 1; height: 46px; border-radius: 99px; display: flex; align-items: center; justify-content: center; gap: 8px; font-weight: 800; box-shadow: inset 0 0 0 2.5px var(--accent) }
+.sac [aria-pressed=true] { background: var(--accent); color: #1B1B2F }
+.sac .i { width: 20px; height: 20px; stroke-width: 3.5 }
+.planb { position: absolute; left: 20px; width: 400px; bottom: calc(97px - 11px * var(--t,0)); height: 66px; padding: 0 22px; border-radius: 26px; background: var(--accent); color: #1B1B2F; text-align: left; display: flex; align-items: center; gap: 12px; line-height: 1.2; box-shadow: 0 5px 0 rgba(0,0,0,.3) }
+.planb-texte { flex: 1; min-width: 0 }
+.planb-grand { font-size: 22px; font-weight: 900 }
+
+/* ---------- Menu ---------- */
+.menu { position: fixed; z-index: 5; left: 50%; bottom: calc(16px - 10px * var(--t,0)); zoom: var(--z,1); width: 400px; height: 70px; margin-left: -200px; padding: 5px; border-radius: 99px; background: var(--carte); display: flex; box-shadow: 0 6px 20px rgba(0,0,0,.2) }
+.menu button { flex: 1; border-radius: 99px; display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 16px; line-height: 19px; font-weight: 800 }
+.menu .i { width: 28px; height: 28px; stroke-width: 2.6 }
+.menu [aria-current], .segments [aria-pressed=true], .choix [aria-pressed=true] { background: var(--choix); color: var(--page) }
+
+/* ---------- Horaires, Album, Moi ---------- */
+.page { width: 440px; zoom: var(--z,1); margin: 0 auto; min-height: calc(var(--h,956px) - var(--haut,0px)); padding: calc(66px - var(--haut,0px)) 20px 122px; background: var(--page) }
+.grand-titre { font: 900 40px/46px var(--gros); font-synthesis: none; margin-bottom: 14px }
+.segments, .choix { display: flex; gap: 8px }
+.segments button { flex: 1; height: 50px; border-radius: 99px; font-weight: 900; background: var(--carte) }
+.choix { gap: 6px; margin-top: 12px }
+.choix button { flex: 1 1 auto; height: 48px; padding: 0 9px; border-radius: 99px; font-weight: 800; background: var(--carte) }
+.groupe { margin: 22px 0 10px 6px; font-size: 21px; font-weight: 900 }
+.sous { margin: -8px 0 10px 6px }
+.carte { margin-top: 14px; border-radius: 24px; background: var(--carte); overflow: hidden }
+.groupe + .carte { margin-top: 0 }
+.vide { padding: 18px }
+.rang { position: relative; min-height: 56px; margin: 0 18px; padding: 7px 0; display: flex; align-items: center; justify-content: space-between; gap: 12px }
+.rang + .rang { border-top: 2px solid var(--page) }
+.rang[hidden] + .rang { border-top: 0 }
+button.rang { width: calc(100% - 36px); text-align: left }
+.valeur { min-width: 0; display: flex; align-items: center; gap: 7px; font-weight: 900; text-align: right }
+.valeur .i { width: 16px; height: 20px }
+.rang input, .prenom input { flex: none; min-width: 84px; height: 44px; padding: 0 16px; border-radius: 99px; background: var(--page); text-align: center; font-weight: 900; font-variant-numeric: tabular-nums }
+.rang input[type=text], .rang input[type=tel], .prenom input { width: 190px }
+input::placeholder { color: inherit; opacity: .65; font-weight: 700 }
+input::-webkit-date-and-time-value { text-align: center; margin: 0 }
+input::-webkit-calendar-picker-indicator { display: none }
+.prenom { display: flex; align-items: center; justify-content: space-between; height: 56px; margin-top: 12px; padding: 0 7px 0 18px; border-radius: 99px; background: var(--carte) }
+.passages { display: flex; flex-direction: column; gap: 10px }
+.passage { min-height: 82px; padding: 10px 18px; border-radius: 24px; background: var(--carte); display: flex; align-items: center; gap: 14px }
+.passage > div { flex: 1; min-width: 0; position: relative }
+.passage b { font-size: 28px; line-height: 32px; font-weight: 900 }
+.passage em { position: absolute; right: 0; top: 4px; padding: 5px 14px; border-radius: 99px; background: var(--choix); color: var(--page); font-style: normal; font-weight: 900 }
+.passage .lignes { flex-direction: column; max-width: none; flex-wrap: nowrap }
+.mien { box-shadow: inset 0 0 0 4px var(--choix) }
+.note { margin: 12px 6px 0 }
+.garage { position: relative; height: 122px; border-radius: 28px; overflow: hidden; background: linear-gradient(var(--eau) 96px, var(--sol) 96px) }
+.garage .bus { position: absolute; left: -2px; top: 13px }
+.stickers { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px }
+.stickers button { height: 146px; border-radius: 24px; background: var(--carte); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; font-weight: 800 }
+.stickers span { display: block; width: 84px; height: 84px }
+.stickers button:disabled { background: none; color: inherit; box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--encre) 30%, transparent) }
+.stickers [aria-pressed=true] { box-shadow: inset 0 0 0 4px var(--choix) }
+.t-fluo .stickers button:disabled span, .t-soir .stickers button:disabled span { filter: invert(1) }
+.portrait { position: relative; height: 178px; border-radius: 28px; overflow: hidden; background: var(--ciel3) }
+.portrait::before { content: ""; position: absolute; left: -20px; right: -20px; bottom: -46px; height: 80px; border-radius: 50%; background: var(--herbe) }
+.portrait div { position: absolute; left: 130px; top: 22px; width: 140px; height: 140px }
+.couleurs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; padding: 4px }
+.couleurs button { font-weight: 800 }
+.vignette { display: block; position: relative; height: 84px; margin-bottom: 8px; border-radius: 24px; overflow: hidden; background: var(--ciel1) }
+.couleurs [aria-pressed=true] { font-weight: 900; text-decoration: underline 3px; text-underline-offset: 4px }
+.couleurs [aria-pressed=true] .vignette { box-shadow: 0 0 0 4px var(--anneau, #6C4DF6) }
+:is(.t-soir, .t-fluo) .couleurs { --anneau: #fff }
+.vignette i { position: absolute; left: 0; right: 0; top: 46px; height: 22px; background: var(--eau) }
+.vignette i:first-child { left: 50%; right: auto; top: 22px; width: 38px; height: 38px; margin-left: -19px; border-radius: 50%; background: var(--soleil) }
+.vignette i:last-child { top: 66px; height: 18px; background: var(--sol) }
+
+/* ---------- Feuille qui monte du bas ---------- */
+#feuille { zoom: var(--z,1); width: 424px; max-width: none; max-height: min(88%, 800px); margin: auto auto 8px; padding: 0; border: 0; border-radius: 34px; background: var(--page); color: var(--encre); overflow: auto; overscroll-behavior: contain }
+#feuille[open] { animation: monte .42s cubic-bezier(.2,.9,.25,1) }
+#feuille::backdrop { background: rgba(5,15,20,.45); animation: fondu .3s }
+#feuille.part { transform: translateY(110%); transition: transform .24s ease-in }
+#feuille[data-quoi=arret] { height: min(88%, 800px) }
+@keyframes monte { from { transform: translateY(100%) } }
+@keyframes fondu { from { opacity: 0 } }
+.poignee { position: sticky; z-index: 1; top: 0; display: flex; align-items: center; gap: 12px; padding: 20px 16px 8px; background: var(--page) }
+.poignee::before { content: ""; position: absolute; top: 7px; left: calc(50% - 28px); width: 56px; height: 5px; border-radius: 3px; background: currentColor; opacity: .3 }
+.poignee h2 { flex: 1; font: 900 26px/32px var(--gros); font-synthesis: none; text-align: center; padding-right: 60px }
+.poignee button { width: 48px; height: 48px; border-radius: 50%; display: grid; place-items: center; background: var(--carte) }
+#feuilleTitre:focus { outline: none }
+#feuilleCorps { padding: 0 16px 26px }
+#feuilleCorps .groupe { margin-top: 16px }
+.etape { justify-content: flex-start; align-items: baseline }
+.etape > b { flex: 0 0 74px; font-size: 23px; font-weight: 900 }
+.etape > span { min-width: 0 }
+.source { display: flex; align-items: center; gap: 8px }
+.source .i { width: 24px; height: 22px }
+.cherche { width: 100%; height: 54px; padding: 0 20px; border-radius: 99px; background: var(--carte); font-size: 22px; font-weight: 800; margin-top: 6px }
+.arret-choix { font-weight: 800 }
+.arret-choix small { display: block; font-size: 20px; font-weight: 700 }
+.lignes { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 5px; max-width: 45% }
+@media (prefers-reduced-motion: reduce) { *, *::before, ::backdrop { animation: none !important; transition: none !important } }
+</style>
+</head>
+<body class="t-bassin e-neutre">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<g id="ciel-matin"><rect width="440" height="956" fill="var(--ciel1)"></rect><path d="M0 282Q120 258 240 282T440 276V520H0Z" fill="var(--ciel2)"></path><path d="M0 362Q140 338 260 364T440 354V520H0Z" fill="var(--ciel3)"></path></g>
+<g id="ciel-soir"><rect width="440" height="956" fill="var(--ciel1)"></rect><path d="M0 300Q120 276 240 300T440 292V520H0Z" fill="var(--ciel2)"></path><path d="M0 362Q140 340 260 364T440 356V520H0Z" fill="var(--ciel3)"></path><path d="M0 416Q140 396 260 418T440 410V520H0Z" fill="var(--ciel4)"></path><g fill="#F3E3FF" opacity=".8"><circle cx="30" cy="20" r="1.4"></circle><circle cx="418" cy="232" r="1.9"></circle><circle cx="279" cy="31" r="1.9"></circle><circle cx="98" cy="42" r="2.4"></circle><circle cx="347" cy="53" r="1.4"></circle><circle cx="402" cy="318" r="2.4"></circle><circle cx="318" cy="22" r="1.9"></circle><circle cx="137" cy="33" r="2.4"></circle><circle cx="428" cy="192" r="2.4"></circle><circle cx="386" cy="44" r="1.4"></circle><circle cx="205" cy="55" r="1.9"></circle><circle cx="399" cy="161" r="1.4"></circle></g></g>
+<g id="lieu-bassin"><circle cx="306" cy="437" r="51" fill="var(--soleil)"></circle><path d="M0 418Q70 410 150 416T330 414T440 418V436H0Z" fill="var(--loin)"></path><rect y="429" width="440" height="155" fill="var(--eau)"></rect><path d="M250 434H362M270 446H342M284 462H328M296 478H318" stroke="var(--reflet)" stroke-width="6" stroke-linecap="round"></path><path d="M20 440H80M390 452H436M180 470H240" stroke="var(--ecume)" stroke-width="4" stroke-linecap="round"></path><path d="M172 452Q214 466 262 446Q254 468 232 468H192Q178 466 172 452Z" fill="var(--barque)"></path><path d="M216 460V424" stroke="var(--barque)" stroke-width="3"></path><rect x="8" y="448" width="56" height="46" fill="var(--mur1)"></rect><path d="M18 448V494" stroke="var(--mur1b)" stroke-width="1.5"></path><path d="M28 448V494" stroke="var(--mur1b)" stroke-width="1.5"></path><path d="M38 448V494" stroke="var(--mur1b)" stroke-width="1.5"></path><path d="M48 448V494" stroke="var(--mur1b)" stroke-width="1.5"></path><path d="M58 448V494" stroke="var(--mur1b)" stroke-width="1.5"></path><path d="M2 450L36 424L70 450Z" fill="var(--toit)"></path><rect x="27" y="462" width="18" height="32" fill="var(--porte1)"></rect><path d="M16 494v12M56 494v12" stroke="var(--toit)" stroke-width="4"></path><rect x="74" y="456" width="48" height="38" fill="var(--mur2)"></rect><path d="M84 456V494" stroke="var(--mur2b)" stroke-width="1.5"></path><path d="M94 456V494" stroke="var(--mur2b)" stroke-width="1.5"></path><path d="M104 456V494" stroke="var(--mur2b)" stroke-width="1.5"></path><path d="M114 456V494" stroke="var(--mur2b)" stroke-width="1.5"></path><path d="M68 458L98 436L128 458Z" fill="var(--toit)"></path><rect x="89" y="462" width="18" height="32" fill="var(--porte2)"></rect><path d="M82 494v12M114 494v12" stroke="var(--toit)" stroke-width="4"></path><rect x="132" y="460" width="40" height="34" fill="var(--mur3)"></rect><path d="M142 460V494" stroke="var(--mur3b)" stroke-width="1.5"></path><path d="M152 460V494" stroke="var(--mur3b)" stroke-width="1.5"></path><path d="M162 460V494" stroke="var(--mur3b)" stroke-width="1.5"></path><path d="M126 462L152 443L178 462Z" fill="var(--toit)"></path><rect x="143" y="462" width="18" height="32" fill="var(--porte3)"></rect><path d="M140 494v12M164 494v12" stroke="var(--toit)" stroke-width="4"></path><path d="M0 508Q120 498 240 510T440 502V600H0Z" fill="var(--herbe)"></path><path d="M396 530C399 470 392 425 398 380" stroke="var(--tronc)" stroke-width="5" fill="none"></path><ellipse cx="398" cy="380" rx="54" ry="20" fill="var(--pin1)"></ellipse><ellipse cx="388" cy="364" rx="33" ry="15" fill="var(--pin1)"></ellipse><ellipse cx="426" cy="401" rx="30" ry="12" fill="var(--pin1)"></ellipse><path d="M352 528C355 486 348 455 354 424" stroke="var(--tronc)" stroke-width="5" fill="none"></path><ellipse cx="354" cy="424" rx="37" ry="14" fill="var(--pin2)"></ellipse><ellipse cx="344" cy="413" rx="23" ry="10" fill="var(--pin2)"></ellipse><ellipse cx="373" cy="439" rx="21" ry="8" fill="var(--pin2)"></ellipse></g>
+<g id="lieu-foret"><circle cx="286" cy="440" r="50" fill="var(--soleil)"></circle><path d="M0 438Q110 420 220 436T440 430V600H0Z" fill="var(--loin)"></path><path d="M30 520C33 491 26 470 32 448" stroke="var(--tronc)" stroke-width="5" fill="none"></path><ellipse cx="32" cy="448" rx="26" ry="9" fill="var(--pin2)"></ellipse><ellipse cx="22" cy="440" rx="16" ry="7" fill="var(--pin2)"></ellipse><ellipse cx="44" cy="458" rx="14" ry="6" fill="var(--pin2)"></ellipse><path d="M92 520C95 496 88 478 94 460" stroke="var(--tronc)" stroke-width="5" fill="none"></path><ellipse cx="94" cy="460" rx="22" ry="8" fill="var(--pin2)"></ellipse><ellipse cx="84" cy="453" rx="13" ry="6" fill="var(--pin2)"></ellipse><ellipse cx="104" cy="468" rx="12" ry="5" fill="var(--pin2)"></ellipse><path d="M168 520C171 490 164 467 170 444" stroke="var(--tronc)" stroke-width="5" fill="none"></path><ellipse cx="170" cy="444" rx="27" ry="10" fill="var(--pin2)"></ellipse><ellipse cx="160" cy="436" rx="17" ry="8" fill="var(--pin2)"></ellipse><ellipse cx="183" cy="455" rx="15" ry="6" fill="var(--pin2)"></ellipse><path d="M236 520C239 497 232 479 238 462" stroke="var(--tronc)" stroke-width="5" fill="none"></path><ellipse cx="238" cy="462" rx="21" ry="8" fill="var(--pin2)"></ellipse><ellipse cx="228" cy="456" rx="13" ry="6" fill="var(--pin2)"></ellipse><ellipse cx="248" cy="470" rx="12" ry="5" fill="var(--pin2)"></ellipse><path d="M318 520C321 492 314 471 320 450" stroke="var(--tronc)" stroke-width="5" fill="none"></path><ellipse cx="320" cy="450" rx="25" ry="9" fill="var(--pin2)"></ellipse><ellipse cx="310" cy="442" rx="15" ry="7" fill="var(--pin2)"></ellipse><ellipse cx="332" cy="460" rx="14" ry="6" fill="var(--pin2)"></ellipse><path d="M0 500Q120 488 240 502T440 494V600H0Z" fill="var(--herbe)"></path><path d="M62 560C65 518 58 487 64 456" stroke="var(--tronc)" stroke-width="5" fill="none"></path><ellipse cx="64" cy="456" rx="37" ry="14" fill="var(--pin1)"></ellipse><ellipse cx="54" cy="445" rx="23" ry="10" fill="var(--pin1)"></ellipse><ellipse cx="83" cy="471" rx="21" ry="8" fill="var(--pin1)"></ellipse><path d="M200 560C203 522 196 494 202 466" stroke="var(--tronc)" stroke-width="5" fill="none"></path><ellipse cx="202" cy="466" rx="34" ry="12" fill="var(--pin1)"></ellipse><ellipse cx="192" cy="456" rx="21" ry="9" fill="var(--pin1)"></ellipse><ellipse cx="219" cy="479" rx="19" ry="8" fill="var(--pin1)"></ellipse><path d="M398 560C401 504 394 462 400 420" stroke="var(--tronc)" stroke-width="5" fill="none"></path><ellipse cx="400" cy="420" rx="50" ry="18" fill="var(--pin1)"></ellipse><ellipse cx="390" cy="405" rx="31" ry="14" fill="var(--pin1)"></ellipse><ellipse cx="426" cy="440" rx="28" ry="11" fill="var(--pin1)"></ellipse></g>
+<g id="lieu-ville"><circle cx="352" cy="440" r="46" fill="var(--soleil)"></circle><path d="M0 452Q110 440 220 450T440 446V600H0Z" fill="var(--loin)"></path><path d="M252 470V424L262 396L272 424V470Z" fill="var(--ombre)"></path><rect x="-14" y="452" width="74" height="84" fill="var(--mur2)"></rect><rect x="-17" y="443" width="80" height="10" fill="var(--toit)"></rect><rect x="-3" y="461" width="13" height="17" rx="1" fill="var(--toit)"></rect><rect x="21" y="461" width="13" height="17" rx="1" fill="var(--toit)"></rect><rect x="45" y="461" width="13" height="17" rx="1" fill="var(--toit)"></rect><rect x="15" y="488" width="16" height="46" fill="var(--porte2)"></rect><rect x="60" y="468" width="56" height="68" fill="var(--mur1)"></rect><path d="M57 468L88 442L119 468Z" fill="var(--toit)"></path><rect x="80" y="488" width="16" height="46" fill="var(--porte1)"></rect><rect x="116" y="446" width="76" height="90" fill="var(--mur2)"></rect><rect x="113" y="437" width="82" height="10" fill="var(--toit)"></rect><rect x="127" y="455" width="13" height="17" rx="1" fill="var(--lumiere)"></rect><rect x="151" y="455" width="13" height="17" rx="1" fill="var(--lumiere)"></rect><rect x="175" y="455" width="13" height="17" rx="1" fill="var(--lumiere)"></rect><rect x="146" y="488" width="16" height="46" fill="var(--porte2)"></rect><rect x="192" y="470" width="54" height="66" fill="var(--mur3)"></rect><path d="M189 470L219 444L249 470Z" fill="var(--toit)"></path><rect x="211" y="488" width="16" height="46" fill="var(--porte3)"></rect><rect x="246" y="458" width="72" height="78" fill="var(--mur2)"></rect><rect x="243" y="449" width="78" height="10" fill="var(--toit)"></rect><rect x="257" y="467" width="13" height="17" rx="1" fill="var(--lumiere)"></rect><rect x="281" y="467" width="13" height="17" rx="1" fill="var(--lumiere)"></rect><rect x="274" y="488" width="16" height="46" fill="var(--porte2)"></rect><rect x="318" y="472" width="54" height="64" fill="var(--mur1)"></rect><path d="M315 472L345 446L375 472Z" fill="var(--toit)"></path><rect x="337" y="488" width="16" height="46" fill="var(--porte1)"></rect><rect x="372" y="450" width="80" height="86" fill="var(--mur2)"></rect><rect x="369" y="441" width="86" height="10" fill="var(--toit)"></rect><rect x="383" y="459" width="13" height="17" rx="1" fill="var(--lumiere)"></rect><rect x="407" y="459" width="13" height="17" rx="1" fill="var(--lumiere)"></rect><rect x="431" y="459" width="13" height="17" rx="1" fill="var(--lumiere)"></rect><rect x="404" y="488" width="16" height="46" fill="var(--porte2)"></rect><rect y="516" width="440" height="80" fill="var(--herbe)"></rect></g>
+<g id="sol"><rect y="568" width="440" height="400" fill="var(--sol)"></rect><path d="M0 576H440" stroke="var(--rail)" stroke-width="4" stroke-dasharray="26 16"></path></g>
+<g id="vagues"><path d="M0 800C150 774 290 836 440 810V956H0Z" fill="color-mix(in oklab, var(--vague) 38%, var(--sol))"/><path d="M0 846C150 824 290 877 440 855V956H0Z" fill="color-mix(in oklab, var(--vague) 62%, var(--sol))"/><path d="M0 892C150 874 290 917 440 899V956H0Z" fill="color-mix(in oklab, var(--vague) 88%, var(--sol))"/></g>
+<g id="i-heure"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zM11 6.500a1.1 1.1 0 0 1 2.2 0V12a1.1 1.1 0 0 1-1.1 1.100H8a1.1 1.1 0 0 1 0-2.200h3z" fill="currentColor" fill-rule="evenodd" stroke="none"/></g>
+<g id="i-direct"><circle cx="15" cy="12" r="2.2" fill="currentColor" stroke="none"/><path d="M10.5 7.500a6.4 6.4 0 0 0 0 9M19.5 7.500a6.4 6.4 0 0 1 0 9" stroke-width="2"/><path class="loin" d="M6.7 4a11.3 11.3 0 0 0 0 16M23.3 4a11.3 11.3 0 0 1 0 16" stroke-width="2"/></g>
+<g id="i-bus"><path d="M7 2.500h10a3 3 0 0 1 3 3V17a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5.500a3 3 0 0 1 3-3zM7 6a1 1 0 0 0-1 1v4a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1V7a1 1 0 0 0-1-1zM7.600 14a1.300 1.300 0 1 0 0 2.600 1.300 1.300 0 0 0 0-2.600zM16.400 14a1.300 1.300 0 1 0 0 2.600 1.300 1.300 0 0 0 0-2.600z" fill="currentColor" fill-rule="evenodd" stroke="none"/><path d="M7.500 19v2.200M16.500 19v2.200" stroke-width="3"/></g>
+<g id="vehicule-bus"><path d="M30 494H350Q376 494 381 520L385 545V558Q385 566 376 566H30Q20 566 20 556V504Q20 494 30 494Z" fill="var(--corps)"></path><path d="M20 545H385V558Q385 566 376 566H30Q20 566 20 556Z" fill="var(--bus)"></path><path d="M60 494V489Q60 486 64 486H150Q154 486 154 489V494Z" fill="var(--bus)"></path><g fill="var(--vitre)"><rect x="32" y="505" width="46" height="28" rx="6"></rect><rect x="84" y="505" width="46" height="28" rx="6"></rect><rect x="178" y="505" width="46" height="28" rx="6"></rect><rect x="230" y="505" width="46" height="28" rx="6"></rect><path d="M332 505H356Q366 505 369 518L373 537H332Z"></path></g><g fill="var(--bus)"><rect x="137" y="503" width="34" height="58" rx="4"></rect><rect x="284" y="503" width="38" height="58" rx="4"></rect></g><g fill="var(--vitre)"><rect x="141" y="508" width="11.500" height="42" rx="2"></rect><rect x="155.500" y="508" width="11.500" height="42" rx="2"></rect><rect x="288" y="508" width="13.500" height="42" rx="2"></rect><rect x="304.500" y="508" width="13.500" height="42" rx="2"></rect></g><rect x="374" y="546" width="10" height="7" rx="3" fill="#FFE27A"></rect><g fill="var(--roue)"><circle cx="88" cy="562" r="14"></circle><circle cx="252" cy="562" r="14"></circle></g><g fill="var(--corps)"><circle cx="88" cy="562" r="5.500"></circle><circle cx="252" cy="562" r="5.500"></circle></g></g>
+</defs></svg>
+<div id="jauge" style="position:absolute;height:100svh;visibility:hidden" aria-hidden="true"></div>
+<div class="ecran" id="trajet"><div class="scene">
+<svg class="paysage" id="paysage" viewBox="0 0 440 956" width="440" height="956" aria-hidden="true"></svg>
+<header class="entete"><label class="pilule"><span class="une" id="gare">Mon Bus</span><svg class="i" viewBox="0 0 16 22" aria-hidden="true"><path d="M3 8l5-5 5 5M3 14l5 5 5-5"/></svg><select id="mode" aria-label="Où vas-tu ?"></select></label>
+<button type="button" class="rond" id="refresh" aria-label="Actualiser"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M19.500 12a7.500 7.500 0 1 1-2.400-5.500L19.500 9M19.500 4v5h-5"/></svg></button></header>
+<main class="haut"><h1 class="titre" id="titre"></h1><div class="depart"><span class="depart" id="depart"></span><svg class="i ondes" id="direct" viewBox="0 0 30 24" role="img" aria-label="En direct" hidden><use href="#i-direct"/></svg></div><p class="direction" id="direction"></p></main>
+<div class="bus" id="bus"></div>
+<div class="bulle" id="bulle" aria-live="polite"></div>
+<button type="button" class="barbot" id="barbot" aria-label="Parler à la coccinelle"></button>
+<section class="infos" id="infos"></section>
+<button type="button" class="planb" id="planb" hidden><span class="planb-texte" id="planbTexte"></span><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+</div></div>
+
+<main class="page" id="horaires" hidden><h1 class="grand-titre">Tous les bus</h1>
+<div class="segments" role="group" aria-label="Sens"><button type="button" data-sens="aller">J'y vais</button><button type="button" data-sens="retour">Je rentre</button><button type="button" data-sens="autre">Autre</button></div>
+<div class="carte"><button type="button" class="rang" id="bDe" data-si="autre"><span>Départ</span><span class="valeur"><span id="hDe"></span><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></span></button><button type="button" class="rang" id="bVers" data-si="autre"><span>Arrivée</span><span class="valeur"><span id="hVers"></span><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></span></button>
+<div class="rang"><label for="jour">Jour</label><input id="jour" type="date" required></div><div class="rang"><label for="des">À partir de</label><input id="des" type="time" required></div></div>
+<h2 class="groupe" id="listeTitre"></h2><p class="sous" id="listeJour"></p><div class="passages" id="liste" aria-live="polite"></div>
+<p class="note">Horaires prévus, sans les retards.</p></main>
+
+<main class="page" id="album" hidden><h1 class="grand-titre" style="margin:0">Mon album</h1>
+<p id="compteStickers" style="margin:2px 0 14px"></p>
+<div class="garage"><div class="bus" id="busAlbum"></div></div>
+<h2 class="groupe" id="aideAlbum"></h2><div class="stickers" id="stickers"></div></main>
+
+<main class="page" id="reglages" hidden><h1 class="grand-titre">Mon style</h1>
+<div class="portrait"><div id="portrait"></div></div>
+<div class="choix" id="accessoires" role="group" aria-label="Accessoire"></div>
+<label class="prenom"><span>Son prénom</span><input id="prenom" type="text" maxlength="12" placeholder="Barbot" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="done"></label>
+<h2 class="groupe">Mes couleurs</h2><div class="couleurs" id="couleurs" role="group" aria-label="Couleurs"></div>
+<h2 class="groupe">Mes arrêts</h2>
+<div class="carte"><button type="button" class="rang" data-lieu="maison"><span>Maison</span><span class="valeur"><span id="rMaison"></span><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></span></button><button type="button" class="rang" data-lieu="college"><span>Collège</span><span class="valeur"><span id="rCollege"></span><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></span></button></div>
+<h2 class="groupe">Prévenir quand je suis dans le bus</h2>
+<div class="carte"><label class="rang"><span>Qui</span><input id="prevenirNom" type="text" maxlength="12" placeholder="Son nom" autocomplete="off" enterkeyhint="done"></label><label class="rang"><span>Son numéro</span><input id="prevenirNumero" type="tel" maxlength="20" placeholder="À ajouter" autocomplete="off" enterkeyhint="done"></label></div>
+<p class="note">Tout reste sur ton téléphone : tes arrêts, ta position et le numéro.</p>
+<h2 class="groupe">D'où viennent les horaires</h2>
+<div class="carte"><div class="rang"><span>Direct relevé à</span><span id="maj"></span></div>
+<a class="rang" href="https://www.bus-baia.fr/" target="_blank" rel="noopener">Bus Baïa<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></a><a class="rang" href="https://transport.data.gouv.fr/datasets/offre-de-transport-cobas" target="_blank" rel="noopener">Nouvelle-Aquitaine Mobilités<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></a></div>
+<p class="note" id="validite"></p>
+<p class="note">Horaires : COBAS et Nouvelle-Aquitaine Mobilités, licence ODbL. Appli non officielle : en cas de doute, l'affichage à l'arrêt fait foi. Infos Baïa : 0 800 100 937 (gratuit).</p></main>
+
+<nav class="menu" aria-label="Menu"><button type="button" data-onglet="trajet" aria-current=page><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h10a3 3 0 0 1 3 3v11a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a3 3 0 0 1 3-3zM4 12h16M8 15.500h.01M16 15.500h.01M7.500 19v2M16.500 19v2"/></svg>Trajet</button><button type="button" data-onglet="horaires"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7v5H8.500"/></svg>Horaires</button><button type="button" data-onglet="album"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14a1 1 0 0 1 1 1v9l-6 6H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1zM20 14h-5a1 1 0 0 0-1 1v5M9 9.500h.01M14.500 9.500h.01M9 13q2.500 2 5 0"/></svg>Album</button><button type="button" data-onglet="reglages"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM4.500 20c1-4 4-5.500 7.500-5.500s6.500 1.500 7.500 5.500"/></svg>Moi</button></nav>
+
+<dialog id="feuille" aria-labelledby="feuilleTitre"><div class="poignee"><button type="button" id="fermer" aria-label="Fermer"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5.500 5.500l13 13M18.500 5.500l-13 13"/></svg></button><h2 id="feuilleTitre" tabindex="-1" autofocus></h2></div><div id="feuilleCorps"></div></dialog>
+<script src="moteur.js"></script>
+<script src="dessins.js"></script>
+<script>
+"use strict";
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+const M = Moteur, hh = (m) => M.hhmm(m).replace(/^0(?=\d:)/, ""); // 7:42, comme on le dit
+const PAGE_DIRECT = "https://hawk.hanoverdisplays.com/transdev_arcachon/qrcodes/schedule.aspx?key=";
+const PRES = 450; // mètres : à cette distance de l'arrêt, on est « à la maison » ou « au collège »
+
+// ---------- Exemple : ?heure=2027-01-04T07:50&pos=44.6,-1.0 (pour essayer l'appli à une autre heure) ----------
+const param = new URLSearchParams(location.search);
+const decalage = param.get("heure") ? new Date(param.get("heure")) - Date.now() : 0;
+const fausse = (param.get("pos") || "").split(",").map(Number);
+const essai = param.has("heure"); // un essai ne gagne pas de sticker
+const maintenant = () => new Date(Date.now() + decalage);
+
+// ---------- Réglages, gardés seulement sur ce téléphone ----------
+const lire = (k, d) => { try { return JSON.parse(localStorage.getItem("monbus." + k)) ?? d; } catch { return d; } };
+const garder = (k, v) => { if (essai && !["lieux", "theme", "accessoire", "prenom", "prevenir", "colle"].includes(k)) return; try { localStorage.setItem("monbus." + k, JSON.stringify(v)); } catch {} };
+let lieux = lire("lieux", {});            // { maison, college } : noms d'arrêts
+let but = lire("but", { v: "auto", t: 0 }); // auto, maison, college ou un nom d'arrêt
+if (Date.now() - but.t > 3 * 3600e3) but = { v: "auto", t: 0 }; // un choix ne dure que 3 heures
+const THEMES = [["bassin", "Bassin"], ["lagon", "Lagon"], ["fluo", "Fluo"], ["glace", "Glace"]], ACCESSOIRES = [["casque", "Casque"], ["bonnet", "Bonnet"], ["lunettes", "Lunettes"], ["rien", "Rien"]];
+let theme = lire("theme", "bassin"), accessoire = lire("accessoire", "casque"), prenom = lire("prenom", ""), prevenir = lire("prevenir", {}); // prevenir : { nom, numero }
+let album = lire("stickers", { n: 0, bus: [] }), colle = lire("colle", ""), sac = lire("sac", { jour: "", faits: [] }), vu = lire("vu", null); // vu : le dernier bus conseillé
+if (!THEMES.some(([t]) => t === theme)) theme = "bassin";
+const barbot = () => prenom || "Barbot";
+let recherche = { sens: "aller", de: null, vers: null };
+let pos = null, onglet = "trajet", direct = new Map(), releve = null, plan = lire("plan", null), autresTrajets = [];
+
+const court = (nom) => (nom === lieux.maison ? "Maison" : nom === lieux.college ? "Collège" : nom.replace(/ C\. ?cial$/i, "").replace(/^Les (?=.{9})/, ""));
+const vers = (nom) => (nom === lieux.maison ? "la maison" : nom === lieux.college ? "le collège" : nom);
+const distance = (nom) => Math.min(...M.quais(nom).map((q) => M.metres(pos, q)));
+function badge(l, grand) {
+  const [r, g, b] = [1, 3, 5].map((i) => parseInt(l.c.slice(i, i + 2), 16));
+  return `<span class="ligne${grand ? " grande" : ""}" style="background:${l.c};color:${r * .3 + g * .59 + b * .11 > 150 ? "#14222A" : "#fff"}">${esc(l.n)}</span>`;
+}
+
+// ---------- D'où, vers où ? ----------
+function contexte(now) {
+  const { maison, college } = lieux, m = maison && pos && distance(maison) < PRES, c = college && pos && distance(college) < PRES;
+  const proche = pos && Math.min(...M.arrets.map((q) => M.metres(pos, q)));
+  const utile = pos && proche < 5000;
+  const m0 = M.minutes(now), arrive = but.v === "auto" && vu && vu.jour === M.iso(now) && m0 >= vu.depart && m0 <= vu.arrivee + 45 && vu.vers === (m ? maison : c ? college : null) && vu.vers; // on descend du bus : pas la peine de proposer déjà le retour
+  let v = arrive || (but.v === "maison" ? maison : but.v === "college" ? college : but.v !== "auto" ? but.v : null);
+  if (!v) v = m ? college : utile ? maison : now.getHours() < 12 ? college : maison;
+  const depuis = m ? maison : c ? college : utile ? pos : v === college ? maison : v === maison ? college : maison;
+  return { arrive, vers: v, depuis, loin: pos && !utile, sansPos: !pos, chezMoi: m };
+}
+
+// ---------- Temps réel ----------
+async function lireArret(nom) {
+  const garde = direct.get(nom);
+  if (garde && Date.now() - garde.t < 20000) return garde;
+  const pages = await Promise.all(M.cles(nom).map(async (k) => {
+    const stop = new AbortController(), fin = setTimeout(() => stop.abort(), 8000);
+    try { const r = await fetch(PAGE_DIRECT + encodeURIComponent(k), { signal: stop.signal, cache: "no-store", credentials: "omit", referrerPolicy: "no-referrer" }); return r.ok ? M.lireDirect(await r.text()) : null; }
+    catch { return null; } finally { clearTimeout(fin); }
+  }));
+  const bons = pages.filter(Boolean);
+  if (!bons.length) return null;
+  const res = { t: Date.now(), rangs: bons.flat() };
+  direct.set(nom, res); releve = new Date();
+  return res;
+}
+
+// ---------- Composition de l'écran ----------
+const lieuDe = (q) => (!q ? "bassin" : q.lon < -1.125 && q.lat > 44.64 ? "bassin" : q.lat < 44.632 || q.lat < 44.6 ? "foret" : q.lon < -1.1 ? "ville" : "bassin");
+const nomJour = (d, dans) => (dans === 1 ? "demain" : d.toLocaleDateString("fr-FR", { weekday: "long" }));
+const vieux = (t) => t.etapes.some((e) => e.bus.vieux);
+function etiquette(e) {
+  if (e.bus.absent) return "Pas annoncé";
+  if (!e.bus.direct) return "Horaire prévu";
+  const r = Math.round(e.bus.retard);
+  return r > 0 ? `+${r} min` : r < 0 ? `${-r} min d'avance` : "À l'heure";
+}
+function points(t) {
+  const n = t.etapes.length, l = t.etapes.map((e) => ({ h: hh(e.depart), nom: court(e.de.nom) }));
+  l.push({ h: hh(t.arrivee), nom: court(t.vers) });
+  return n > 2 ? [l[0], l[1], l[n]] : l; // le reste est écrit dessous
+}
+function consignes(t) { // trois lignes au plus ; tout le détail est dans la feuille
+  const a = t.etapes[0], der = t.etapes[t.etapes.length - 1], change = [];
+  t.etapes.slice(1).forEach((b, i) => {
+    const x = t.etapes[i], suite = `ligne ${esc(b.bus.ligne.n)} à ${hh(b.depart)}`;
+    change.push(x.a.nom === b.de.nom ? `Change à ${esc(b.de.nom)} : ${suite}` : `De ${esc(x.a.nom)}, marche à ${esc(b.de.nom)} : ${suite}`);
+  });
+  const l = [`Arrêt ${esc(a.de.nom)}${t.pied ? `, à ${t.pied} min à pied` : ""}`, ...change];
+  if (der.apres) l.push(`Descends à ${esc(der.a.nom)}, puis ${der.apres} min à pied`);
+  else if (l.length < 2) l.push("Sans changement");
+  return l.length > 3 ? l.slice(1, 4) : l;
+}
+const etapesTexte = (t) => t.etapes.flatMap((e, i) => [
+  ...(i === 0 && t.pied ? [["", `${t.pied} min à pied jusqu'à l'arrêt`]] : []),
+  [hh(e.depart), `${badge(e.bus.ligne)} ${esc(e.de.nom)}<br>Direction ${esc(e.bus.vers)}`, i === 0 ? e.bus.direct : undefined],
+  [hh(e.arrivee), `Descends à ${esc(e.a.nom)}`],
+  ...(e.apres ? [["", `${e.apres} min à pied${t.etapes[i + 1] ? ` jusqu'à ${esc(t.etapes[i + 1].de.nom)}` : ""}`]] : [])]);
+
+// ---------- Ce que dit la coccinelle ----------
+const pluriel = (n, mot) => `${n} ${mot}${n > 1 ? "s" : ""}`;
+const BLAGUES = {
+  cool: () => [`Moi, c'est ${barbot()}. Je porte bonheur, sauf en maths.`, "J'ai recompté mes points : toujours 7."],
+  pret: () => ["Chaussures ! Les deux pareilles."],
+  vite: () => ["J'ai des ailes, toi t'as des baskets."],
+  surf: () => ["J'adore voir le bassin défiler."],
+  dort: () => ["Zzz... pucerons... zzz..."],
+};
+function finDesHoraires(t, now) { // prévenir deux semaines avant la fin des fiches horaires
+  const fin = t.etapes.map((e) => e.bus.ligne.fin).sort()[0], j = Math.round((new Date(fin + "T12:00") - now) / 864e5);
+  return j >= 0 && j <= 14 ? `Mes horaires s'arrêtent le ${new Date(fin + "T12:00").toLocaleDateString("fr-FR", { day: "numeric", month: "long" })}. Dis-le à la maison !` : null;
+}
+
+function composer(c, liste, now) {
+  const m = M.minutes(now), base = { ambiance: now.getHours() < 13 ? "matin" : "soir", etat: "neutre", lieu: "bassin", gare: c.vers ? `Vers ${vers(c.vers)}` : "Mon Bus", humeur: "cool", infos: [], sac: false,
+    titre: "", minutes: null, mot: null, habituelle: null, heure: null, etiquette: "Horaire prévu", ligne: null, direction: "", arrets: [], consigne: [], bouton: null, options: null, direct: false, suivi: null };
+  if (!lieux.maison && !lieux.college && !c.vers) return { ...base, titre: "Pour commencer", mot: "Bonjour", etiquette: "Première fois", infos: [`Moi, c'est ${barbot()}. Tu prends le bus où ?`], consigne: ["Choisis ton arrêt près de la maison,", "puis celui du collège."], bouton: { grand: "Choisir mes arrêts", petit: "Une seule fois", va: "reglages" } };
+  if (!c.vers) return { ...base, titre: "Où veux-tu aller ?", mot: "Choisis", etiquette: "Un arrêt", infos: ["On va où, aujourd'hui ?"], consigne: ["Appuie sur le bouton du bas."], bouton: { grand: "Choisir un arrêt", petit: "Tout le réseau Baïa", va: "arret" } };
+  const y = !c.dansBus && (c.arrive || c.vers === c.depuis || (pos && !c.loin && distance(c.vers) < 150));
+  if (y) return { ...base, humeur: "pret", titre: "Tu es à l'arrêt", mot: court(c.arrive || c.vers).length < 9 ? court(c.arrive || c.vers) : "On y est", etiquette: "Tu y es", infos: ["Et voilà, on y est !"], consigne: ["Pour aller ailleurs, choisis une destination", "avec le bouton en haut à gauche."] };
+  if (!c.depuis) return { ...base, titre: "Je ne sais pas où tu es", mot: "Position", etiquette: "Localisation", infos: ["Je te cherche partout ! Tu m'aides ?"], consigne: ["Autorise la localisation,", "ou choisis tes arrêts dans Moi."], bouton: { grand: "Choisir mes arrêts", petit: "Dans l'onglet Moi", va: "reglages" } };
+
+  // Déjà dans le bus
+  if (c.dansBus) {
+    const { etape: e, ou, reste, suite } = c.dansBus, nom = M.arrets[e.bus.p.a[ou.prochain]].nom, encore = e.descend - ou.prochain + 1, fin = encore === 1;
+    return { ...base, gare: "Dans le bus", humeur: "surf", lieu: lieuDe(e.a), titre: "Tu descends dans environ", minutes: reste, heure: hh(m + reste), etiquette: "Estimé", etat: reste <= 2 ? "rouge" : reste <= 5 ? "corail" : "vert", ligne: e.bus.ligne, direction: `Direction ${e.bus.vers}`,
+      arrets: [{ h: hh(e.depart), nom: court(e.de.nom) }, { h: hh(m + reste), nom: court(e.a.nom) }], suivi: { n: e.descend - e.monte, x: ou.x - e.monte, prochain: ou.prochain - e.monte },
+      urgent: fin, infos: [fin ? "C'est le prochain ! Laisse le bus repartir avant de traverser." : `Encore ${encore} arrêts. Je surveille, profite !`],
+      consigne: [`Prochain arrêt : ${esc(nom)}`, `Descends à ${esc(e.a.nom)}`, suite].filter(Boolean),
+      bouton: prevenir.numero ? { grand: `Prévenir ${esc(prevenir.nom || "la maison")}`, petit: "« Je suis dans le bus »", va: "sms" } : { grand: "Prévenir quelqu'un", petit: "Ajoute d'abord son numéro", va: "numero" } };
+  }
+
+  const t = liste[0];
+  if (!t) {
+    const p = c.apres;
+    if (!p) return { ...base, humeur: "dort", titre: `Vers ${vers(c.vers)}`, mot: "Aucun bus", etiquette: "Cette semaine", infos: ["Pas de bus par ici. On essaie un autre arrêt ?"], consigne: ["Rien de prévu cette semaine.", "Choisis un autre arrêt en haut à gauche."] };
+    p.trajet.vers = c.vers;
+    const e = p.trajet.etapes[0];
+    return { ...base, ambiance: "soir", humeur: "dort", lieu: lieuDe(e.de), titre: `Prochain bus, ${nomJour(p.jour, p.dans)}`, mot: hh(p.trajet.depart), etiquette: "Fini pour aujourd'hui", ligne: e.bus.ligne, direction: `Direction ${e.bus.vers}`,
+      infos: [vieux(p.trajet) ? "Mes horaires sont trop vieux : vérifie à l'arrêt." : c.loin ? "Tu es loin des bus Baïa. Je t'attends ici !" : p.dans === 1 && [1, 2, 3, 4, 5].includes(p.jour.getDay()) && !M.vacances(p.jour) ? "Prépare ton sac et dors bien." : "Plus de bus aujourd'hui. On se repose !"],
+      arrets: points(p.trajet), consigne: consignes(p.trajet), options: [p.trajet], bouton: { grand: "Voir le trajet", petit: `Arrivée à ${hh(p.trajet.arrivee)}` } };
+  }
+  const e = t.etapes[0], dans = Math.floor(e.depart) - m, marge = dans - t.pied, ecart = Math.round(e.bus.retard), autre = liste[1], chansons = pluriel(Math.floor(marge / 3), "chanson");
+  const v = { ...base, lieu: lieuDe(e.de), ligne: e.bus.ligne, direction: `Direction ${e.bus.vers}`, direct: e.bus.direct, etiquette: etiquette(e), arrets: points(t), consigne: consignes(t), options: liste };
+  v.etat = marge > 10 ? "vert" : marge >= 5 ? "corail" : "rouge";
+  v.humeur = marge > 10 ? "cool" : marge >= 5 ? "pret" : "vite";
+  if (dans > 90) { v.titre = "Ton bus passe à"; v.mot = hh(e.depart); v.etat = "neutre"; }
+  else {
+    v.minutes = Math.max(0, dans); v.heure = hh(e.depart); v.titre = dans <= 0 ? "Ton bus passe maintenant" : "Ton bus passe dans";
+    if (e.bus.direct && ecart) v.habituelle = hh(e.departPrevu);
+  }
+  // Une information utile passe avant une blague
+  if (e.bus.absent) v.infos.push("Le direct ne le montre pas : il est peut-être déjà passé.");
+  if (vieux(t)) v.infos.push("Mes horaires sont trop vieux : vérifie à l'arrêt.");
+  if (c.loin) v.infos.push("Tu es loin des bus Baïa. Voici l'horaire habituel.");
+  if (e.bus.direct && ecart > 0) v.infos.push(marge < 5 ? `Il a ${pluriel(ecart, "minute")} de retard, mais on y va !` : `Il a ${pluriel(ecart, "minute")} de retard. Encore ${chansons} !`);
+  if (e.bus.direct && ecart < 0) v.infos.push(`Il a ${pluriel(-ecart, "minute")} d'avance !`);
+  if (!autre) v.infos.push("C'est le dernier bus aujourd'hui !");
+  const fin = finDesHoraires(t, now);
+  if (dans > 90) v.infos.push("On a tout notre temps !");
+  else if (marge > 10) v.infos.push(`Tranquille ! T'as encore ${chansons}.`);
+  else if (marge >= 5) v.infos.push(`Encore ${chansons}. Coche et on file !`);
+  else v.infos.push("On y va ! Et on regarde avant de traverser.");
+  if (fin) v.infos.push(fin);
+  if (marge >= 5 && marge <= 10) { v.sac = true; v.consigne = [t.etapes[1] ? v.consigne.find((l) => /^(Change|De) /.test(l)) || v.consigne[0] : t.etapes[0].apres ? v.consigne[1] : v.consigne[0]]; }
+  v.bouton = autre ? { grand: "Et si je le rate ?", petit: `Ligne ${esc(autre.etapes[0].bus.ligne.n)} à ${hh(autre.depart)}, arrivée ${hh(autre.arrivee)}` } : { grand: "C'est le dernier bus", petit: `Voir le trajet, arrivée ${hh(t.arrivee)}` };
+  return v;
+}
+
+// ---------- Stickers ----------
+const S9 = Dessins.STICKERS, cleBus = (b) => b.jour + "|" + b.bus, dejaGagne = (b) => album.bus.includes(cleBus(b));
+let fete = null; // le sticker qu'on vient de gagner
+function gagner(b) { // un seul par bus et par jour
+  if (!b || dejaGagne(b)) return;
+  if (album.n < S9.length) { fete = S9[album.n].nom; album.n++; }
+  album.bus = [...album.bus, cleBus(b)].slice(-20);
+  garder("stickers", album); tour = 0; vuBulle = "";
+  setTimeout(() => { fete = null; }, 60000);
+}
+function retenir(t, now, ou) { // le bus conseillé, pour proposer « J'ai pris ce bus » après son départ
+  const m = M.minutes(now), jour = M.iso(now);
+  if (vu && vu.jour === jour && m >= vu.depart && m <= vu.arrivee + 30) return;
+  const e = t && t.etapes[0];
+  vu = e && t.depart - m <= 60 && !e.bus.absent ? { jour, bus: e.bus.id, ligne: e.bus.ligne.n, depart: e.depart, arrivee: t.arrivee, vers: ou } : null;
+  garder("vu", vu);
+}
+const aProposer = (now) => vu && vu.jour === M.iso(now) && M.minutes(now) > vu.depart && M.minutes(now) <= vu.arrivee + 30 && !dejaGagne(vu) && album.n < S9.length;
+
+// ---------- Affichage ----------
+function dessinerLigne(arrets, suivi) {
+  const n = suivi ? suivi.n : arrets.length - 1;
+  const p = Array.from({ length: n + 1 }, (_, i) => `<b class="${suivi && i && i < n ? "petit" : ""}${suivi && i < suivi.prochain ? " fait" : ""}" style="left:${i / n * 100}%"></b>`).join("");
+  return `<div class="trait" aria-hidden="true"><i></i>${p}${suivi ? `<span style="left:${suivi.x / n * 100}%"><svg class="i" viewBox="0 0 24 24"><use href="#i-bus"/></svg></span>` : ""}</div>
+<ol class="arrets arrets-${arrets.length}">${arrets.map((a) => `<li class="arret"><span class="une arret-heure">${a.h}</span><span class="une">${esc(a.nom)}</span></li>`).join("")}</ol>`;
+}
+const ecrire = (el, html) => { if (el.dataset.html === html) return false; el.innerHTML = html; el.dataset.html = html; return true; };
+const dessinBus = (couleur, sticker) => `<svg viewBox="0 480 440 104" width="440" height="104" aria-hidden="true" style="--bus:${couleur}"><use href="#vehicule-bus"/></svg>${sticker ? `<span class="colle">${Dessins.sticker(sticker)}</span>` : ""}`;
+function tenir(racine) { // un texte trop long rétrécit un peu, plutôt que d'être coupé
+  const lignes = [...racine.querySelectorAll(".une")];
+  for (const el of lignes) el.style.fontSize = "";
+  for (let i = 0; i < 6; i++) { // plusieurs passages : des textes voisins se partagent la place
+    const longs = lignes.filter((el) => el.scrollWidth > el.clientWidth).map((el) => [el, Math.max(15.5, Math.min(.98, el.clientWidth / el.scrollWidth) * parseFloat(getComputedStyle(el).fontSize))]);
+    if (!longs.length) break;
+    for (const [el, t] of longs) el.style.fontSize = t + "px";
+  }
+}
+function fondDuHaut() {
+  const c = getComputedStyle(document.body).getPropertyValue(onglet !== "trajet" ? "--page" : window.scrollY > 20 ? "--sol" : "--ciel1").trim();
+  document.documentElement.style.backgroundColor = c;
+  $("meta[name=theme-color]").content = c;
+}
+let decor = "", premier = true, ecran = null, tour = 0, vuBulle = "";
+const nomTheme = () => (theme === "bassin" && ecran && ecran.ambiance === "soir" ? "soir" : theme);
+function habiller() { // couleurs du moment
+  const t = nomTheme(), nuit = t === "soir" || t === "fluo", classes = `t-${t} e-${ecran ? ecran.etat : "neutre"}`;
+  if (document.body.className !== classes) { document.body.className = classes; document.documentElement.style.colorScheme = nuit ? "dark" : "light"; fondDuHaut(); }
+  return nuit;
+}
+function parler() {
+  const e = ecran, now = maintenant(), offre = e.humeur !== "surf" && aProposer(now), cle = [e.humeur, e.gare, e.infos.length, offre].join();
+  if (cle !== vuBulle) { vuBulle = cle; tour = 0; }
+  const phrases = [...(e.urgent ? e.infos : []), ...(fete ? [`Sticker gagné : ${fete} ! Il est dans ton album.`] : []), ...(e.urgent ? [] : e.infos), ...BLAGUES[e.humeur]()], i = tour % (phrases.length + (offre ? 1 : 0));
+  const texte = offre ? (i === 0 ? null : phrases[i - 1]) : phrases[i];
+  ecrire($("#bulle"), texte === null ? `On a eu le ${hh(vu.depart)} ?<button type="button" id="pris">J'ai pris ce bus</button>` : esc(texte).replace(/ ([!?:])/g, "\u00a0$1"));
+}
+$("#bulle").onclick = (ev) => { if (ev.target.id === "pris") { gagner(vu); parler(); sauter(); } };
+function sauter() { const b = $("#barbot"), a = b.classList.contains("hop-a"); b.classList.remove("hop-a", "hop-b"); b.classList.add(a ? "hop-b" : "hop-a"); }
+$("#barbot").onclick = () => { if (!ecran) return; sauter(); if (fete) { fete = null; } else tour++; parler(); };
+function peindre(e) {
+  ecran = e;
+  const nuit = habiller(), couleur = e.ligne ? e.ligne.c : "#EE3A2E", cle = [nuit, e.lieu, couleur, colle].join();
+  if (cle !== decor) {
+    decor = cle;
+    $("#paysage").innerHTML = `<use href="#ciel-${nuit ? "soir" : "matin"}"/><g transform="translate(0 32)"><use href="#lieu-${e.lieu}"/></g><g transform="translate(0 32)"><use href="#sol"/></g><use href="#vagues"/>`;
+    ecrire($("#bus"), dessinBus(couleur, colle));
+    if (premier) { $("#bus").classList.add("arrive"); premier = false; }
+  }
+  $("#gare").textContent = e.gare;
+  $("#direct").toggleAttribute("hidden", !e.direct);
+  ecrire($("#titre"), `<span class="une">${esc(e.titre)}</span>` + (e.mot ? `<span class="une mot${/\d/.test(e.mot) ? "" : " mot-long"}">${esc(e.mot)}</span>` : `<span class="compte"><span class="minutes">${e.minutes}</span><span class="min">min</span></span>`));
+  $("#titre").setAttribute("aria-label", `${e.titre} ${e.mot || (e.minutes ? `${e.minutes} minutes` : "")}, ${e.etiquette}`);
+  ecrire($("#depart"), (e.ligne ? badge(e.ligne, true) : "") + (e.habituelle && !e.mot ? `<s class="habituelle">${e.habituelle}</s>` : "") + (e.heure ? `<span class="heure">${e.heure}</span>` : "") + `<span class="etiquette${/^Horaire/.test(e.etiquette) ? " prevu" : ""}">${esc(e.etiquette)}</span>`);
+  ecrire($("#direction"), `<span class="une">${esc(e.direction)}</span>`);
+  ecrire($("#barbot"), Dessins.barbot({ humeur: e.humeur, accessoire }));
+  parler();
+  if (e.sac && sac.jour !== M.iso(maintenant())) sac = { jour: M.iso(maintenant()), faits: [] };
+  ecrire($("#infos"), (e.arrets.length > 1 ? dessinerLigne(e.arrets, e.suivi) : "") + `<p class="consigne">${e.consigne.map((l) => `<span class="une">${l}</span>`).join("")}</p>`
+    + (e.sac ? `<div class="sac" role="group" aria-label="Rien oublié ?">${["Sac", "Clés", "Carte"].map((n) => { const ok = sac.faits.includes(n); return `<button type="button" data-sac="${n}" aria-pressed="${ok}"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="${ok ? "M4 13l5 5L20 6" : "M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16z"}"/></svg>${n}</button>`; }).join("")}</div>` : ""));
+  $("#planb").hidden = !e.bouton;
+  if (e.bouton) ecrire($("#planbTexte"), `<span class="une planb-grand">${e.bouton.grand}</span><span class="une">${e.bouton.petit}</span>`);
+  if (onglet === "trajet") tenir($(".scene"));
+  if (feuille.open && feuille.dataset.quoi === "trajets") { if (e.options) remplirTrajets(); else feuille.close(); }
+}
+$("#infos").onclick = (ev) => {
+  const b = ev.target.closest("[data-sac]");
+  if (!b) return;
+  sac.faits = sac.faits.includes(b.dataset.sac) ? sac.faits.filter((x) => x !== b.dataset.sac) : [...sac.faits, b.dataset.sac];
+  garder("sac", sac); peindre(ecran);
+};
+
+// ---------- Feuille : trajets ou choix d'un arrêt ----------
+const feuille = $("#feuille");
+function ouvrir(quoi, titre) { feuille.dataset.quoi = quoi; $("#feuilleTitre").textContent = titre; if (!feuille.open) feuille.showModal(); feuille.scrollTop = 0; }
+function fermer() { feuille.classList.add("part"); setTimeout(() => feuille.close(), 240); }
+feuille.addEventListener("close", () => feuille.classList.remove("part"));
+$("#fermer").onclick = fermer;
+feuille.addEventListener("click", (ev) => { if (ev.target === feuille) fermer(); });
+function remplirTrajets() {
+  const m = M.minutes(maintenant()), aujourdhui = !ecran.mot || ecran.titre === "Ton bus passe à";
+  ecrire($("#feuilleCorps"), ecran.options.map((t) => {
+    const dans = Math.floor(t.depart) - m;
+    return `<h3 class="groupe">Ligne ${esc(t.etapes[0].bus.ligne.n)}${aujourdhui && dans <= 90 ? (dans > 0 ? `, dans ${dans} min` : ", maintenant") : ` à ${hh(t.depart)}`}</h3><div class="carte"><ol>${etapesTexte(t).map(([h, x, d]) =>
+      `<li class="rang etape"><b>${h}</b><span>${x}${d === undefined ? "" : `<span class="source"><svg class="i" viewBox="0 0 ${d ? 30 : 24} 24" aria-hidden="true"><use href="#i-${d ? "direct" : "heure"}"/></svg>${d ? `En direct, ${etiquette(t.etapes[0]).toLowerCase()}` : "Horaire prévu"}</span>`}</span></li>`).join("")}</ol></div>`;
+  }).join("") + `<p class="note">${releve ? `Direct Baïa relevé à ${hh(M.minutes(releve))}. ` : ""}Les correspondances sont à l'horaire prévu.</p>`);
+}
+let choisir = null;
+function demanderArret(titre, suite) {
+  choisir = suite;
+  delete $("#feuilleCorps").dataset.html;
+  $("#feuilleCorps").innerHTML = `<input class="cherche" id="cherche" type="search" placeholder="Nom de l'arrêt" autocomplete="off" autocorrect="off" spellcheck="false" aria-label="Chercher un arrêt"><div id="trouves"></div>`;
+  $("#cherche").oninput = listerArrets;
+  listerArrets();
+  ouvrir("arret", titre);
+}
+function listerArrets() {
+  const x = M.norm($("#cherche").value), noms = M.noms.filter((n) => M.norm(n).includes(x)).sort((a, b) => a.localeCompare(b, "fr"));
+  const lignes = (n) => { const q = new Set(M.quais(n).map((a) => a.i)); return [...new Set(M.donnees.parcours.filter((p) => p.a.some((a) => q.has(a))).map((p) => p.l))].sort((a, b) => a - b).map((l) => badge(M.lignes[l])).join(""); };
+  const rang = (n, d) => `<button type="button" class="rang arret-choix" data-nom="${esc(n)}"><span>${esc(n)}${d ? `<small>${d}</small>` : ""}</span><span class="lignes">${lignes(n)}</span></button>`;
+  const pres = !x && pos ? M.noms.map((n) => [n, distance(n)]).sort((a, b) => a[1] - b[1]).filter(([, d]) => d < 2000).slice(0, 5) : [];
+  $("#trouves").innerHTML = (pres.length ? `<h3 class="groupe">Près de toi</h3><div class="carte">${pres.map(([n, d]) => rang(n, `${Math.max(1, M.aPied(d))} min à pied`)).join("")}</div><h3 class="groupe">Tous les arrêts</h3>` : "")
+    + (noms.length ? `<div class="carte">${noms.map((n) => rang(n)).join("")}</div>` : `<p class="note">Aucun arrêt de ce nom.</p>`);
+}
+$("#feuilleCorps").addEventListener("click", (ev) => {
+  const b = ev.target.closest("[data-nom]");
+  if (b && choisir) { const f = choisir; choisir = null; fermer(); f(b.dataset.nom); }
+});
+
+// ---------- Onglets ----------
+function montrer(o) {
+  onglet = o;
+  for (const id of ["trajet", "horaires", "album", "reglages"]) $("#" + id).hidden = id !== o;
+  document.querySelectorAll(".menu button").forEach((b, i) => { const ici = b.dataset.onglet === o; b.toggleAttribute("aria-current", ici); if (ici) { b.setAttribute("aria-current", "page"); $(".menu").style.setProperty("--n", i); } });
+  window.scrollTo(0, 0);
+  if (o === "horaires") afficherHoraires(true);
+  if (o === "album") afficherAlbum();
+  if (o === "reglages") afficherReglages();
+  if (o === "trajet") tenir($(".scene"));
+  fondDuHaut();
+}
+document.querySelectorAll(".menu button").forEach((b) => { b.onclick = () => montrer(b.dataset.onglet); });
+
+function afficherAlbum() {
+  $("#compteStickers").textContent = album.n >= S9.length ? "9 sur 9. Album complet, bravo !" : `${album.n} sur 9. Un trajet, un sticker !`;
+  ecrire($("#busAlbum"), dessinBus(ecran && ecran.ligne ? ecran.ligne.c : "#EE3A2E", colle));
+  $("#aideAlbum").textContent = album.n ? "Colle un sticker sur ton bus" : "Prends le bus pour gagner le premier !";
+  $("#stickers").innerHTML = S9.map((s, i) => { const mystere = i >= album.n; return `<button type="button" data-sticker="${s.id}" ${mystere ? "disabled aria-label=\"Sticker à gagner\"" : `aria-pressed="${s.id === colle}"`}><span style="transform:rotate(${mystere ? 0 : [-6, 5, -3, 4, -5, 3, -4, 5, -3][i]}deg)">${Dessins.sticker(s.id, mystere)}</span>${mystere ? "?" : s.nom}</button>`; }).join("");
+}
+$("#stickers").onclick = (ev) => {
+  const b = ev.target.closest("[data-sticker]");
+  if (!b || b.disabled) return;
+  colle = colle === b.dataset.sticker ? "" : b.dataset.sticker; garder("colle", colle); afficherAlbum(); if (ecran) peindre(ecran);
+};
+
+const choix = (quoi, liste, pris, dessin) => liste.map(([id, nom]) => `<button type="button" data-${quoi}="${id}" aria-pressed="${id === pris}">${dessin ? dessin(id) : ""}${nom}</button>`).join("");
+function afficherReglages() {
+  $("#rMaison").textContent = lieux.maison || "À choisir"; $("#rCollege").textContent = lieux.college || "À choisir";
+  $("#maj").textContent = releve ? hh(M.minutes(releve)) : "Pas encore";
+  $("#portrait").innerHTML = Dessins.barbot({ humeur: "pret", accessoire });
+  $("#accessoires").innerHTML = choix("accessoire", ACCESSOIRES, accessoire);
+  $("#couleurs").innerHTML = choix("theme", THEMES, theme, (id) => `<span class="vignette t-${id}"><i></i><i></i><i></i></span>`);
+  const fins = [...new Set(M.lignes.map((l) => l.fin))].sort(), dire = (d) => new Date(d + "T12:00").toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" });
+  $("#validite").textContent = `Horaires valables jusqu'au ${dire(fins[0])}` + (fins[1] ? ` (lignes ${M.lignes.filter((l) => l.fin === fins[0]).map((l) => l.n).join(", ")}) et jusqu'au ${dire(fins[1])} pour les autres.` : ".");
+  for (const [id, v] of [["#prenom", prenom], ["#prevenirNom", prevenir.nom || ""], ["#prevenirNumero", prevenir.numero || ""]]) if (document.activeElement !== $(id)) $(id).value = v;
+}
+$("#accessoires").onclick = (ev) => { const b = ev.target.closest("[data-accessoire]"); if (b) { accessoire = b.dataset.accessoire; garder("accessoire", accessoire); afficherReglages(); peindre(ecran); } };
+$("#couleurs").onclick = (ev) => { const b = ev.target.closest("[data-theme]"); if (b) { theme = b.dataset.theme; garder("theme", theme); afficherReglages(); peindre(ecran); fondDuHaut(); } };
+$("#prenom").oninput = (ev) => { prenom = ev.target.value.trim().slice(0, 12); garder("prenom", prenom); parler(); };
+$("#prevenirNom").oninput = $("#prevenirNumero").oninput = () => { prevenir = { nom: $("#prevenirNom").value.trim().slice(0, 12), numero: $("#prevenirNumero").value.replace(/[^\d+]/g, "") }; garder("prevenir", prevenir); };
+for (const id of ["#prenom", "#prevenirNom", "#prevenirNumero"]) { $(id).onkeydown = (ev) => { if (ev.key === "Enter") ev.target.blur(); }; $(id).onblur = () => { if (ecran) actualiser(); }; }
+document.querySelectorAll("[data-lieu]").forEach((b) => { b.onclick = () => demanderArret(b.dataset.lieu === "maison" ? "Arrêt de la maison" : "Arrêt du collège", (nom) => { lieux[b.dataset.lieu] = nom; garder("lieux", lieux); afficherReglages(); actualiser(); }); });
+
+let ouvertA = 0; // l'appli reste ouverte des jours : on repart d'aujourd'hui après une demi-heure
+function afficherHoraires(neuf) {
+  const now = maintenant();
+  if (neuf && (!$("#jour").value || Date.now() - ouvertA > 1800e3)) { ouvertA = Date.now(); $("#jour").value = M.iso(now); $("#des").value = M.hhmm(M.minutes(now)); }
+  document.querySelectorAll("[data-sens]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.sens === recherche.sens));
+  const autre = recherche.sens === "autre", de = autre ? recherche.de : recherche.sens === "aller" ? lieux.maison : lieux.college, v = autre ? recherche.vers : recherche.sens === "aller" ? lieux.college : lieux.maison;
+  document.querySelectorAll("[data-si=autre]").forEach((x) => { x.hidden = !autre; });
+  $("#hDe").textContent = recherche.de || "À choisir"; $("#hVers").textContent = recherche.vers || "À choisir";
+  const [a, m, j] = ($("#jour").value || M.iso(now)).split("-").map(Number), jour = new Date(a, m - 1, j), [h, mi] = ($("#des").value || "00:00").split(":").map(Number);
+  const n = jour.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" });
+  const sens = de && v ? `${court(de)} vers ${court(v).replace(/^(Maison|Collège)$/, (x) => x.toLowerCase())}` : "";
+  $("#listeTitre").textContent = sens || "Tous les bus"; $("#listeJour").textContent = n[0].toUpperCase() + n.slice(1);
+  if (!de || !v) { $("#liste").innerHTML = `<p class="carte vide">${autre ? "Choisis un départ et une arrivée." : "Choisis d'abord tes arrêts dans Moi."}</p>`; return; }
+  const l = de === v ? [] : M.trajets(M.busDuJour(jour), de, v, h * 60 + mi, 12).filter((t, _, tous) => t.etapes.length < 2 || !tous.some((u) => u.etapes.length < 2 && u.arrivee <= t.arrivee + 25)).sort((x, y) => x.depart - y.depart);
+  const mien = M.iso(jour) === M.iso(now) && ecran && ecran.options && ecran.vers === v ? ecran.options[0] : null, estMien = (t) => mien && t.etapes[0].bus.id === mien.etapes[0].bus.id && t.etapes[0].de.nom === mien.etapes[0].de.nom;
+  $("#liste").innerHTML = l.length ? l.map((t) => `<div class="passage${estMien(t) ? " mien" : ""}"><span class="lignes">${t.etapes.map((e) => badge(e.bus.ligne, t.etapes.length < 3)).join("")}</span><div><b>${hh(t.depart)}</b>${estMien(t) ? `<em>Ton bus</em>` : ""}<p>Arrivée ${hh(t.arrivee)}</p><p>${t.etapes.length > 1 ? t.etapes.slice(1).map((e) => `Change à ${esc(e.de.nom)}, ${hh(e.depart)}`).join("<br>") : t.etapes[0].apres ? `Descends à ${esc(t.etapes[0].a.nom)}, puis ${t.etapes[0].apres} min à pied` : `Direction ${esc(t.etapes[0].bus.vers)}`}${vieux(t) ? "<br>Horaire ancien, à vérifier" : ""}</p></div></div>`).join("")
+    : `<p class="carte vide">${M.classe(jour) ? "Aucun bus après cette heure." : "Aucun bus ce jour-là."}</p>`;
+}
+document.querySelectorAll("[data-sens]").forEach((b) => { b.onclick = () => { recherche.sens = b.dataset.sens; afficherHoraires(); }; });
+$("#bDe").onclick = () => demanderArret("Départ", (n) => { recherche.de = n; afficherHoraires(); });
+$("#bVers").onclick = () => demanderArret("Arrivée", (n) => { recherche.vers = n; afficherHoraires(); });
+$("#jour").onchange = $("#des").onchange = () => afficherHoraires();
+
+// ---------- Destination ----------
+function remplirBut() {
+  const l = [["auto", "Automatique"], ...(lieux.maison ? [["maison", "Maison"]] : []), ...(lieux.college ? [["college", "Collège"]] : []), ...(!["auto", "maison", "college"].includes(but.v) ? [[but.v, but.v]] : []), ["?", "Autre arrêt…"]];
+  ecrire($("#mode"), l.map(([v, t]) => `<option value="${esc(v)}">${esc(t)}</option>`).join(""));
+  $("#mode").value = but.v;
+}
+const aller = (v) => { but = { v, t: Date.now() }; garder("but", but); plan = null; garder("plan", null); actualiser(); };
+$("#mode").onchange = (ev) => { const v = ev.target.value; ev.target.value = but.v; if (v === "?") demanderArret("Où vas-tu ?", aller); else aller(v); };
+$("#planb").onclick = () => {
+  const b = ecran && ecran.bouton;
+  if (!b) return;
+  if (b.va === "reglages") montrer("reglages");
+  else if (b.va === "arret") demanderArret("Où vas-tu ?", aller);
+  else if (b.va === "numero") { montrer("reglages"); $("#prevenirNumero").scrollIntoView({ block: "center" }); $("#prevenirNumero").focus({ preventScroll: true }); }
+  else if (b.va === "sms") location.href = `sms:${prevenir.numero}&body=${encodeURIComponent("Je suis dans le bus")}`; // rien ne part tout seul
+  else { remplirTrajets(); ouvrir("trajets", `Vers ${vers(ecran.vers)}`); }
+};
+
+// ---------- Mise à jour ----------
+function localiser() {
+  if (fausse.length === 2 && fausse.every(Number.isFinite)) return Promise.resolve({ lat: fausse[0], lon: fausse[1] });
+  return new Promise((ok) => {
+    if (!navigator.geolocation) return ok(null);
+    navigator.geolocation.getCurrentPosition((p) => ok(p.coords.accuracy < 1500 ? { lat: p.coords.latitude, lon: p.coords.longitude, t: Date.now() } : null), () => ok(null), { enableHighAccuracy: true, timeout: 9000, maximumAge: 20000 });
+  });
+}
+function suivreLeBus(bus, now) { // le dernier bus conseillé est parti, et l'on avance le long de son trajet
+  if (!plan || !pos || plan.jour !== M.iso(now)) return null;
+  const b = bus.flat().find((x) => x.id === plan.bus), m = M.minutes(now);
+  if (!b || m < plan.depart - 2 || m > plan.arrivee + 15) return null;
+  const etape = { bus: b, monte: plan.monte, descend: plan.descend, de: M.arrets[b.p.a[plan.monte]], a: M.arrets[b.p.a[plan.descend]], depart: plan.depart, arrivee: plan.arrivee };
+  const ou = M.dansLeBus(etape, pos);
+  if (!ou || M.metres(pos, etape.a) < 120) return null;
+  const i = Math.floor(ou.x), ici = b.h[i] + (ou.x - i) * ((b.h[i + 1] ?? b.h[i]) - b.h[i]);
+  return { etape, ou, reste: Math.max(1, Math.round(b.h[plan.descend] - ici)), suite: plan.suite };
+}
+function calculer(avecDirect) {
+  const now = maintenant(), m = M.minutes(now), c = contexte(now), bus = M.busDuJour(now);
+  let liste = [];
+  if (c.vers && c.depuis && (c.arrive || c.vers !== c.depuis)) {
+    c.dansBus = suivreLeBus(bus, now);
+    if (!c.dansBus && !c.arrive) {
+      if (avecDirect) for (const [nom, d] of direct) if (Date.now() - d.t < 90000) M.appliquerDirect(bus, nom, d.rangs, m - Math.round((Date.now() - d.t) / 60000));
+      liste = M.trajets(bus, c.depuis, c.vers, m, 4);
+      if (!liste.length) c.apres = M.prochainJour(c.depuis, c.vers, now);
+    }
+  }
+  liste.forEach((t) => { t.vers = c.vers; });
+  return { c, liste, now };
+}
+function afficher(r) {
+  if (r.c.dansBus && M.minutes(r.now) >= plan.depart) gagner({ jour: plan.jour, bus: plan.bus });
+  if (!r.c.dansBus) retenir(r.liste[0], r.now, r.c.vers);
+  const e = composer(r.c, r.liste, r.now);
+  e.vers = r.c.vers;
+  remplirBut(); peindre(e);
+  const t = r.liste[0], m = M.minutes(r.now);
+  if (t && pos && t.depart - m <= 4 && t.etapes[0].bus.id !== (plan && plan.bus)) {
+    const [a, b] = t.etapes;
+    plan = { jour: M.iso(r.now), bus: a.bus.id, monte: a.monte, descend: a.descend, depart: a.depart, arrivee: a.arrivee, suite: b ? `Puis ligne ${esc(b.bus.ligne.n)} à ${hh(b.depart)}` : a.apres ? `Puis ${a.apres} min à pied` : null };
+    garder("plan", plan);
+  }
+}
+let enCours = false, encore = false;
+async function actualiser() {
+  if (enCours) { encore = true; return; }
+  enCours = true; $("#refresh").disabled = true;
+  try {
+    afficher(calculer(true));
+    const p = await localiser();
+    if (p) pos = p; else if (pos && Date.now() - (pos.t || 0) > 180000) pos = null;
+    let r = calculer(true);
+    afficher(r);
+    if (!decalage && r.liste.length) { // temps réel des arrêts où l'on peut monter dans les 2 heures
+      const m = M.minutes(r.now), noms = [...new Set(r.liste.filter((t) => t.depart - m < 120).map((t) => t.etapes[0].de.nom))].slice(0, 2);
+      await Promise.all(noms.map(lireArret));
+      afficher(calculer(true));
+    }
+  } catch (e) { console.error(e); } finally { enCours = false; $("#refresh").disabled = false; }
+  if (encore) { encore = false; actualiser(); }
+}
+$("#refresh").onclick = () => { direct.clear(); sauter(); actualiser(); };
+
+function ajuster() { // l'écran est dessiné pour 440 points de large : on l'ajuste aux autres téléphones
+  const z = Math.min(1, document.documentElement.clientWidth / 440), style = document.documentElement.style;
+  style.setProperty("--z", z); // d'abord l'échelle : la hauteur se mesure ensuite
+  const haut = navigator.standalone || matchMedia("(display-mode: standalone)").matches ? 0 : 52;
+  const place = Math.floor((haut ? $("#jauge").clientHeight : Math.max(window.innerHeight, screen.height)) / z) + haut, serre = Math.min(110, Math.max(0, 956 - place));
+  style.setProperty("--haut", haut + "px"); style.setProperty("--z", z); style.setProperty("--t", (serre / 110).toFixed(3)); style.setProperty("--h", Math.max(956 - serre, place) + "px");
+}
+addEventListener("resize", () => { ajuster(); if (onglet === "trajet") tenir($(".scene")); });
+document.fonts.ready.then(() => { if (onglet === "trajet") tenir($(".scene")); }); // les largeurs changent quand les polices arrivent
+addEventListener("scroll", fondDuHaut, { passive: true });
+
+(async () => {
+  ajuster();
+  try { M.charger(await (await fetch("horaires.json")).json()); }
+  catch { peindre({ ambiance: "matin", etat: "neutre", humeur: "dort", infos: ["Sans Internet, je ne trouve pas mes horaires."], lieu: "bassin", gare: "Mon Bus", titre: "Pas de réseau", mot: "Oups", etiquette: "Horaires absents", direction: "", arrets: [], consigne: ["Ouvre l'appli une fois avec Internet."], bouton: null });
+    $("#refresh").onclick = () => location.reload(); $("#barbot").onclick = sauter; addEventListener("online", () => location.reload()); document.addEventListener("visibilitychange", () => { if (!document.hidden) location.reload(); }); return; }
+  for (const k of ["maison", "college"]) if (lieux[k] && !M.quais(lieux[k]).length) delete lieux[k];
+  if (!["auto", "maison", "college"].includes(but.v) && !M.quais(but.v).length) but = { v: "auto", t: 0 };
+  actualiser();
+  setInterval(() => { if (!document.hidden) actualiser(); }, 30000);
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) actualiser(); });
+  if ("serviceWorker" in navigator && location.protocol === "https:" && !essai) navigator.serviceWorker.register("sw.js").catch(() => {});
+})();
+</script>
+</body>
+</html>

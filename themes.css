@@ -1,0 +1,24 @@
+/* Couleurs, polices et animations de la version ado. Classes à poser sur body : t-<theme> e-<etat>
+   themes : bassin (matin), soir (bassin le soir), lagon, fluo, glace ; etats : vert, corail, rouge, neutre */
+@font-face{font-family:"Bagel Fat One";font-weight:400 900;font-display:swap;src:url("polices/bagel-fat-one-latin-400-normal.woff2") format("woff2")}
+@font-face{font-family:"Nunito";font-weight:700;font-display:swap;src:url("polices/nunito-latin-700-normal.woff2") format("woff2")}
+@font-face{font-family:"Nunito";font-weight:800;font-display:swap;src:url("polices/nunito-latin-800-normal.woff2") format("woff2")}
+@font-face{font-family:"Nunito";font-weight:900;font-display:swap;src:url("polices/nunito-latin-900-normal.woff2") format("woff2")}
+
+.t-bassin{--ciel1:#FFDDA6;--ciel2:#FFC27E;--ciel3:#FF9F6B;--ciel4:#FF9F6B;--soleil:#FF5A3C;--loin:#2F8790;--eau:#6FD0D2;--ecume:#D3F4EC;--toit:#17343A;--mur1:#E4573D;--porte1:#FFDDA6;--mur2:#FFF3DC;--porte2:#12A5A0;--mur3:#12A5A0;--porte3:#FFD23F;--barque:#17464C;--herbe:#1F7A6A;--tronc:#5B2E22;--pin1:#12594F;--pin2:#1D6E60;--sol:#0F3A40;--rail:#FFDDA6;--encre:#122B30;--clair:#FFF6E9;--accent:#FFD23F;--page:#FFEBCB;--carte:#FFFDF8;--choix:#12666B;--contour:#FFFFFF}
+.t-soir{--ciel1:#2A2160;--ciel2:#54307A;--ciel3:#97407F;--ciel4:#E2646F;--soleil:#FFB65C;--loin:#3A2468;--eau:#5A3F8C;--ecume:#8A6BB8;--toit:#1B1238;--mur1:#8E3A5C;--porte1:#FFC26B;--mur2:#C9A9C8;--porte2:#4A2C6E;--mur3:#4F4390;--porte3:#FFC26B;--barque:#1B1238;--herbe:#33205A;--tronc:#1B1238;--pin1:#231645;--pin2:#2C1C52;--sol:#17102F;--rail:#E2646F;--encre:#FFF6EE;--clair:#FFF6EE;--accent:#FFC26B;--page:#231A4E;--carte:#3A2D70;--choix:#FFC26B;--contour:#17102F}
+.t-lagon{--ciel1:#B9F0F2;--ciel2:#86E0E6;--ciel3:#55CBD8;--ciel4:#55CBD8;--soleil:#FFE04D;--loin:#1E7FA8;--eau:#25A9C9;--ecume:#C6F6F4;--toit:#0D3A5C;--mur1:#FF6B57;--porte1:#FFF1B8;--mur2:#FFFFFF;--porte2:#1E7FA8;--mur3:#FFC93C;--porte3:#0D3A5C;--barque:#0D3A5C;--herbe:#16866B;--tronc:#4B3323;--pin1:#0D6B5B;--pin2:#148069;--sol:#0B3150;--rail:#FFE04D;--encre:#0B2C47;--clair:#F1FCFF;--accent:#FFE04D;--page:#D5F5F6;--carte:#FFFFFF;--choix:#14618A;--contour:#FFFFFF}
+.t-fluo{--ciel1:#14122B;--ciel2:#1F1B47;--ciel3:#2E2768;--ciel4:#41338C;--soleil:#FF4D9D;--loin:#2A2360;--eau:#2B2F86;--ecume:#5DF2D6;--toit:#0A0918;--mur1:#FF4D9D;--porte1:#D6FF4B;--mur2:#5DF2D6;--porte2:#14122B;--mur3:#7A5CFF;--porte3:#D6FF4B;--barque:#0A0918;--herbe:#1B1840;--tronc:#0A0918;--pin1:#0F2F45;--pin2:#15405A;--sol:#0C0B1D;--rail:#D6FF4B;--encre:#F5F3FF;--clair:#F5F3FF;--accent:#D6FF4B;--page:#17152F;--carte:#29254F;--choix:#D6FF4B;--contour:#0A0918}
+.t-glace{--ciel1:#E4DAFF;--ciel2:#CFC2FB;--ciel3:#B5E8D8;--ciel4:#B5E8D8;--soleil:#FF8FA8;--loin:#7D7BC9;--eau:#9BDCE6;--ecume:#FFFFFF;--toit:#3B2F6B;--mur1:#FF8FA8;--porte1:#FFF6D6;--mur2:#FFF6D6;--porte2:#7D7BC9;--mur3:#8FD9BF;--porte3:#3B2F6B;--barque:#3B2F6B;--herbe:#4FA88E;--tronc:#5A3F55;--pin1:#2F8A78;--pin2:#419C88;--sol:#30275C;--rail:#FF8FA8;--encre:#2A2150;--clair:#FBF8FF;--accent:#FFC4D0;--page:#EEE8FF;--carte:#FFFFFF;--choix:#5A48A8;--contour:#FFFFFF}
+.e-vert{--etat:#07784A;--etx:#FFFFFF}.e-corail{--etat:#C23D14;--etx:#FFFFFF}.e-rouge{--etat:#BD1019;--etx:#FFFFFF}.e-neutre{--etat:var(--encre);--etx:var(--ciel1)}
+.t-soir.e-vert,.t-fluo.e-vert{--etat:#4FE3A0;--etx:#0B1F18}.t-soir.e-corail,.t-fluo.e-corail{--etat:#FFA07F;--etx:#2E0B04}.t-soir.e-rouge,.t-fluo.e-rouge{--etat:#FF8A85;--etx:#2B0508}
+
+/* Raccord avec les noms de couleurs que l'index.html actuel utilise déjà (dessins forêt et ville compris) */
+:is(.t-bassin,.t-soir,.t-lagon,.t-fluo,.t-glace){--reflet:var(--soleil);--mur1b:color-mix(in srgb,var(--mur1) 84%,#000);--mur2b:color-mix(in srgb,var(--mur2) 88%,#000);--mur3b:color-mix(in srgb,var(--mur3) 84%,#000);--ombre:var(--toit);--lumiere:var(--porte3);--corps:#FFF9EE;--vitre:#1D3B45;--roue:#0B2A2F;--ligne:var(--accent);--vague:var(--loin)}
+:is(.e-vert,.e-corail,.e-rouge,.e-neutre){--etat-texte:var(--etx)}
+
+@keyframes arrive{from{transform:translateX(-420px)}}
+@keyframes hop{40%{transform:translateY(-16px) rotate(-5deg)}70%{transform:translateY(0) scaleY(.94)}}
+.arrive{animation:arrive 1.4s cubic-bezier(.15,.7,.2,1)}
+.hop-a{animation:hop .5s ease-out}.hop-b{animation:hop .5s ease-out .01s}
+@media (prefers-reduced-motion:reduce){.arrive,.hop-a,.hop-b{animation:none}}
